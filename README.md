@@ -32,6 +32,8 @@ GET /convert?url=<media_url>&imageFormat=<format>&videoFormat=<format>&wait=<boo
   - `astc` (8x8 block size)
   - `astc_high` (4x4 block size)
   - `uastc` (default)
+  - `uastc_skybox` (UASTC, source kept up to 4096x2048 instead of 1024x1024)
+  - `png` (resized PNG, no block compression and no mipmaps)
 - **videoFormat** (optional): The desired output format for videos. Valid values:
   - `mp4` (default)
   - `ogv`
@@ -70,6 +72,8 @@ curl -L "http://localhost:5133/convert?url=https://example.com/image.png&imageFo
   - UASTC compression (default) (`imageFormat=uastc`)
   - ASTC 8x8 compression (`imageFormat=astc`)
   - ASTC 4x4 compression (`imageFormat=astc_high`)
+  - UASTC compression for sky images, up to 4096x2048 (`imageFormat=uastc_skybox`)
+- **Images**: PNG, resized to at most 1024x1024 and uncompressed on the GPU (`imageFormat=png`), for data textures such as low-contrast normal maps
 - **Videos**: 
   - MP4 with H.264 encoding (default) (`videoFormat=mp4`)
   - OGV with Theora encoding (`videoFormat=ogv`)

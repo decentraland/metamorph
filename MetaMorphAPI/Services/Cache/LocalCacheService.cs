@@ -24,7 +24,8 @@ public class LocalCacheService(string storagePath, ILogger<LocalCacheService> lo
     public Task<CacheResult?> TryFetchURL(string hash, string? url,
                                           ImageFormat imageFormat, VideoFormat videoFormat, bool forceRefresh)
     {
-        foreach (var format in Enum.GetNames<ImageFormat>().Concat(Enum.GetNames<VideoFormat>()))
+        // Only the requested formats: a file converted for another image format is a different result
+        foreach (var format in new[] { imageFormat.ToString(), videoFormat.ToString() })
         {
             var filePath = Path.Combine(storagePath, $"{hash}.{format}");
             if (File.Exists(filePath))
