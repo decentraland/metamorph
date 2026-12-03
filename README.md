@@ -74,6 +74,8 @@ curl -L "http://localhost:5133/convert?url=https://example.com/image.png&imageFo
   - ASTC 4x4 compression (`imageFormat=astc_high`)
   - UASTC compression for sky images, up to 4096x2048 (`imageFormat=uastc_skybox`)
 - **Images**: PNG, resized to at most 1024x1024 and uncompressed on the GPU (`imageFormat=png`), for data textures such as low-contrast normal maps
+  - 8 bits per channel: a 16-bit source is reduced to 8 bits
+  - Metadata is stripped, including color profiles and the EXIF orientation, so a wide-gamut or rotated photo can look different from its source
 - **Videos**: 
   - MP4 with H.264 encoding (default) (`videoFormat=mp4`)
   - OGV with Theora encoding (`videoFormat=ogv`)

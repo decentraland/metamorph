@@ -10,9 +10,9 @@ public class DownloadService(string tempDirectory, HttpClient httpClient, long m
     private const int BUFFER_SIZE = 81920;
 
     /// <summary>
-    /// Downloads a file from URL and saves it to <see cref="tempDirectory"/> with <see cref="hash"/> filename.
+    /// Downloads a file from URL and saves it to <see cref="tempDirectory"/> with <see cref="fileName"/> filename.
     /// </summary>
-    public async Task<(string path, string? eTag, TimeSpan? maxAge)> DownloadFile(string url, string hash,
+    public async Task<(string path, string? eTag, TimeSpan? maxAge)> DownloadFile(string url, string fileName,
         CancellationToken ct = default)
     {
         using var response =
@@ -28,7 +28,7 @@ public class DownloadService(string tempDirectory, HttpClient httpClient, long m
                 $"File from {url} is too large ({response.Content.Headers.ContentLength.Value} bytes). Maximum allowed size is {maxFileSizeBytes} bytes.");
 
         // Most of this complexity is so that we can cancel the download mid-way if it exceeds the max file size
-        var tempFilePath = Path.Combine(tempDirectory, hash);
+        var tempFilePath = Path.Combine(tempDirectory, fileName);
         var buffer = ArrayPool<byte>.Shared.Rent(BUFFER_SIZE);
         try
         {

@@ -18,6 +18,8 @@ public enum ImageFormat
     /// <summary>
     /// A PNG resized to the standard limit, with no block compression and no mip chain. Meant for data
     /// textures such as low-contrast normal maps, where 4x4 block compression leaves visible steps.
+    /// The result is 8 bits per channel, and metadata is stripped from it: color profiles and the EXIF
+    /// orientation go too, so a wide-gamut or rotated photo can look different from its source.
     /// </summary>
     PNG
 }

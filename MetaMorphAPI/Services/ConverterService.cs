@@ -43,6 +43,9 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
     private const string MAX_SIZE_DEFAULT = "1024x1024>";
     private const string MAX_SIZE_SKYBOX = "4096x2048>";
 
+    // A 4096x2048 UASTC encode takes seconds; anything near this is a stuck or runaway encode holding a worker slot.
+    private static readonly TimeSpan TOKTX_TIMEOUT = TimeSpan.FromMinutes(2);
+
     public async Task<(string path, TimeSpan duration, string format, MediaType fileType)> Convert(string inputPath, string hash,
         ImageFormat imageFormat, VideoFormat videoFormat)
     {
@@ -226,11 +229,23 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
         process.StartInfo = processInfo;
         process.Start();
 
-        // Read the output asynchronously to prevent buffer overflow
-        await process.StandardOutput.ReadToEndAsync();
-        await process.StandardError.ReadToEndAsync();
+        // Drain both streams while waiting, so a full pipe can't block toktx
+        var standardOutput = process.StandardOutput.ReadToEndAsync();
+        var standardError = process.StandardError.ReadToEndAsync();
 
-        await process.WaitForExitAsync();
+        using var timeout = new CancellationTokenSource(TOKTX_TIMEOUT);
+
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"toktx did not finish within {TOKTX_TIMEOUT.TotalSeconds:F0}s");
+        }
+
+        await Task.WhenAll(standardOutput, standardError);
 
         if (process.ExitCode != 0)
         {
