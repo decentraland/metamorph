@@ -77,6 +77,27 @@ public class RemoteCacheServiceTests
             It.IsAny<CommandFlags>()), Times.Once);
     }
 
+    [TestCase("/tmp/test.ktx2", "image/ktx2")]
+    [TestCase("/tmp/test_prec.png", "image/png")]
+    [TestCase("/tmp/test.mp4", "video/mp4")]
+    public async Task Store_SetsTheContentTypeFromTheFileExtension(string sourcePath, string expectedContentType)
+    {
+        // Arrange
+        _mockTransferUtility.Setup(tu => tu.UploadAsync(It.IsAny<TransferUtilityUploadRequest>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        _mockDatabase.Setup(db => db.StringSetAsync(It.IsAny<KeyValuePair<RedisKey, RedisValue>[]>(), It.IsAny<When>(), It.IsAny<CommandFlags>()))
+            .ReturnsAsync(true);
+
+        // Act
+        await _service.Store("test-hash", "PNG", MediaType.Image, null, null, sourcePath);
+
+        // Assert
+        _mockTransferUtility.Verify(tu => tu.UploadAsync(
+            It.Is<TransferUtilityUploadRequest>(req => req.ContentType == expectedContentType),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
     [Test]
     public void Store_WithNullBucket_ThrowsInvalidOperationException()
     {

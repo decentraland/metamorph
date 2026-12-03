@@ -217,6 +217,7 @@ public static class BootstrapHelper
                     [".UASTC"] = KTX2_MIME_TYPE,
                     [".ASTC"] = KTX2_MIME_TYPE,
                     [".ASTC_HIGH"] = KTX2_MIME_TYPE,
+                    [".UASTC_SKYBOX"] = KTX2_MIME_TYPE,
                     [".mp4"] = MP4_MIME_TYPE,
                     [".OGV"] = MP4_MIME_TYPE,
                     [".MP4"] = MP4_MIME_TYPE,

@@ -39,6 +39,13 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
     private const string TOKTX_ARGS_ASTC_HIGH =
         "--t2 --encode astc --astc_blk_d 4x4 --genmipmap --assign_oetf srgb \"{0}\" \"{1}\"";
 
+    // ImageMagick geometries; the trailing '>' only ever shrinks, and the aspect ratio is kept.
+    private const string MAX_SIZE_DEFAULT = "1024x1024>";
+    private const string MAX_SIZE_SKYBOX = "4096x2048>";
+
+    // A 4096x2048 UASTC encode takes seconds; anything near this is a stuck or runaway encode holding a worker slot.
+    private static readonly TimeSpan TOKTX_TIMEOUT = TimeSpan.FromMinutes(2);
+
     public async Task<(string path, TimeSpan duration, string format, MediaType fileType)> Convert(string inputPath, string hash,
         ImageFormat imageFormat, VideoFormat videoFormat)
     {
@@ -63,7 +70,13 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
 
         // Pre-convert
         logger.LogDebug("Pre converting {Hash}", hash);
-        var preConvertedPath = await PreprocessImage(inputPath);
+        var preConvertedPath = await PreprocessImage(inputPath, format);
+
+        // The resized PNG is the result for the PNG format
+        if (format == ImageFormat.PNG)
+        {
+            return (preConvertedPath, timer.ObserveDuration(), format.ToString(), MediaType.Image);
+        }
 
         // Convert to KTX
         logger.LogDebug("Running toktx for {Hash} with format {Format}", hash, format);
@@ -129,12 +142,18 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
         return (destinationPath, timer.ObserveDuration(), format.ToString(), MediaType.Video);
     }
 
-    private async Task<string> PreprocessImage(string inputPath)
+    private async Task<string> PreprocessImage(string inputPath, ImageFormat format)
     {
         using var image = new MagickImage(inputPath);
 
         // Resize and keep aspect ratio
-        image.Resize(new MagickGeometry("1024x1024>"));
+        image.Resize(new MagickGeometry(format == ImageFormat.UASTC_SKYBOX ? MAX_SIZE_SKYBOX : MAX_SIZE_DEFAULT));
+
+        // A PNG result is served as is, so drop profiles, comments and other metadata from it
+        if (format == ImageFormat.PNG)
+        {
+            image.Strip();
+        }
 
         // Set output format to PNG
         image.Format = MagickFormat.Png;
@@ -192,7 +211,7 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
         {
             ImageFormat.ASTC => TOKTX_ARGS_ASTC,
             ImageFormat.ASTC_HIGH => TOKTX_ARGS_ASTC_HIGH,
-            ImageFormat.UASTC => TOKTX_ARGS_UASTC,
+            ImageFormat.UASTC or ImageFormat.UASTC_SKYBOX => TOKTX_ARGS_UASTC,
             _ => throw new ArgumentOutOfRangeException(nameof(format), format, null)
         };
 
@@ -210,11 +229,23 @@ public class ConverterService(string tempDirectory, FileAnalyzerService fileAnal
         process.StartInfo = processInfo;
         process.Start();
 
-        // Read the output asynchronously to prevent buffer overflow
-        await process.StandardOutput.ReadToEndAsync();
-        await process.StandardError.ReadToEndAsync();
+        // Drain both streams while waiting, so a full pipe can't block toktx
+        var standardOutput = process.StandardOutput.ReadToEndAsync();
+        var standardError = process.StandardError.ReadToEndAsync();
 
-        await process.WaitForExitAsync();
+        using var timeout = new CancellationTokenSource(TOKTX_TIMEOUT);
+
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"toktx did not finish within {TOKTX_TIMEOUT.TotalSeconds:F0}s");
+        }
+
+        await Task.WhenAll(standardOutput, standardError);
 
         if (process.ExitCode != 0)
         {

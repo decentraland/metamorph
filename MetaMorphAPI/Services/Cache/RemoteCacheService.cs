@@ -37,6 +37,7 @@ public class RemoteCacheService(
         var contentType = extension switch
         {
             ".ktx2" => "image/ktx2",
+            ".png"  => "image/png",
             ".mp4"  => "video/mp4",
             ".ogv"  => "video/ogg",
             _       => throw new InvalidOperationException($"Unrecognized file extension {extension}")

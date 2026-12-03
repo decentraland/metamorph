@@ -68,7 +68,10 @@ public class ConversionBackgroundService(
                 (string path, string? eTag, TimeSpan? maxAge) downloadResult;
                 try
                 {
-                    downloadResult = await downloadService.DownloadFile(conversionJob.URL, conversionJob.Hash, ct);
+                    // The converter derives its temp files from this name. Naming it after the whole job
+                    // keeps conversions of one URL to different formats from sharing files.
+                    var downloadName = $"{conversionJob.Hash}-{conversionJob.ImageFormat}-{conversionJob.VideoFormat}";
+                    downloadResult = await downloadService.DownloadFile(conversionJob.URL, downloadName, ct);
                 }
                 catch when (host != null && !ct.IsCancellationRequested)
                 {
