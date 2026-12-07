@@ -332,7 +332,7 @@ public class ConvertControllerTests
     public async Task Convert_WhenSkyboxFormatIsRequestedForAnAllowedSource_KeepsTheFormat()
     {
         // Arrange
-        const string URL = "https://worlds-content-server.decentraland.org/contents/bafy-sky";
+        const string URL = "https://worlds-content-server.decentraland.org/contents/bafysky";
 
         // Act
         await _controller.Convert(URL, ImageFormat.UASTC_SKYBOX);
