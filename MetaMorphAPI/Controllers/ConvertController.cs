@@ -18,6 +18,7 @@ public class ConvertController(
     ICacheService cacheService,
     IConversionQueue conversionQueue,
     ConversionStatusService conversionStatusService,
+    SkyboxSourcePolicy skyboxSourcePolicy,
     ILogger<ConvertController> logger) : ControllerBase
 {
     [HttpGet("/convert")]
@@ -30,6 +31,8 @@ public class ConvertController(
         [FromQuery] bool forceRefresh = false
     )
     {
+        imageFormat = skyboxSourcePolicy.Resolve(url, imageFormat);
+
         var hash = ComputeHash(url);
 
         logger.LogInformation("Conversion requested for {URL} - {Hash} ({ImageFormat} | {VideoFormat}).", url, hash, imageFormat, videoFormat);

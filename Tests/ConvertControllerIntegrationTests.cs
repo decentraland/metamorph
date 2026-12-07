@@ -96,6 +96,7 @@ public class ConvertControllerIntegrationTests
             _cacheService,
             _conversionQueue,
             _conversionStatusService,
+            new SkyboxSourcePolicy(["https://worlds-content-server.decentraland.org/contents/"]),
             _mockControllerLogger.Object);
     }
     
@@ -400,6 +401,7 @@ public class ConvertControllerIntegrationTests
             cdnCacheService,
             _conversionQueue,
             cdnStatusService,
+            new SkyboxSourcePolicy(["https://worlds-content-server.decentraland.org/contents/"]),
             _mockControllerLogger.Object);
 
         // Mock cache hit
