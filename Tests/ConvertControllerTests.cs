@@ -34,6 +34,7 @@ public class ConvertControllerTests
             _mockCacheService.Object,
             _mockConversionQueue.Object,
             _conversionStatusService,
+            new SkyboxSourcePolicy(["https://worlds-content-server.decentraland.org/contents/"]),
             _mockLogger.Object);
     }
 
@@ -326,4 +327,33 @@ public class ConvertControllerTests
         _mockCacheService.Verify(cs => cs.TryFetchURL(It.IsAny<string>(), URL, IMAGE_FORMAT, VIDEO_FORMAT, true), Times.Once);
     }
 
+
+    [Test]
+    public async Task Convert_WhenSkyboxFormatIsRequestedForAnAllowedSource_KeepsTheFormat()
+    {
+        // Arrange
+        const string URL = "https://worlds-content-server.decentraland.org/contents/bafy-sky";
+
+        // Act
+        await _controller.Convert(URL, ImageFormat.UASTC_SKYBOX);
+
+        // Assert
+        _mockConversionQueue.Verify(cq => cq.Enqueue(
+            It.Is<ConversionJob>(job => job.ImageFormat == ImageFormat.UASTC_SKYBOX), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task Convert_WhenSkyboxFormatIsRequestedForAnotherSource_ConvertsAsUastc()
+    {
+        // Arrange
+        const string URL = "https://example.com/sky.jpg";
+
+        // Act
+        await _controller.Convert(URL, ImageFormat.UASTC_SKYBOX);
+
+        // Assert
+        _mockCacheService.Verify(cs => cs.TryFetchURL(It.IsAny<string>(), URL, ImageFormat.UASTC, VideoFormat.MP4, false), Times.Once);
+        _mockConversionQueue.Verify(cq => cq.Enqueue(
+            It.Is<ConversionJob>(job => job.ImageFormat == ImageFormat.UASTC), It.IsAny<CancellationToken>()), Times.Once);
+    }
 }

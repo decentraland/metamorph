@@ -32,7 +32,7 @@ GET /convert?url=<media_url>&imageFormat=<format>&videoFormat=<format>&wait=<boo
   - `astc` (8x8 block size)
   - `astc_high` (4x4 block size)
   - `uastc` (default)
-  - `uastc_skybox` (UASTC, source kept up to 4096x2048 instead of 1024x1024)
+  - `uastc_skybox` (UASTC, source kept up to 4096x2048 instead of 1024x1024). Only for sources under `MetaMorph:SkyboxSourceUrlPrefixes` (the worlds content servers by default); any other source is converted as `uastc`
   - `png` (resized PNG, no block compression and no mipmaps)
 - **videoFormat** (optional): The desired output format for videos. Valid values:
   - `mp4` (default)

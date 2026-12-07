@@ -1,3 +1,4 @@
+using MetaMorphAPI.Services;
 using MetaMorphAPI.Utils;
 using Serilog;
 
@@ -55,6 +56,9 @@ else
 // Setup ConversionStatusService (needed for wait parameter support)
 // Must be after cache setup as it depends on ICacheService
 builder.SetupConversionStatusService();
+
+// Which sources may use the larger sky format
+builder.Services.AddSingleton(new SkyboxSourcePolicy(builder.GetRequiredConfig<string[]>("MetaMorph:SkyboxSourceUrlPrefixes")));
 
 var app = builder.Build();
 
